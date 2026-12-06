@@ -69,7 +69,7 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     // Faker
-    implementation("net.datafaker:datafaker:2.7.0")
+    implementation("net.datafaker:datafaker:3.0.0")
 
     // Netty native libraries for MacOS
     if (System.getProperty("os.name").lowercase().contains("mac")) {
