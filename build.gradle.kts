@@ -22,7 +22,7 @@ repositories {
     mavenCentral()
 }
 
-extra["kotestVersion"] = "6.2.7"
+extra["kotestVersion"] = "6.3.0"
 extra["openAPIVersion"] = "3.3.0"
 
 // Override Spring Boot BOM-managed versions with newer releases
