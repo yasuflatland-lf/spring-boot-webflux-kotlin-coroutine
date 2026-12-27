@@ -40,8 +40,7 @@ class TodoRepositoryTest : FunSpec() {
         }
 
         test("Save") {
-            var todo = Todo(null)
-            todo.task = "test"
+            val todo = Todo.create("test", false, LocalDateTime.now())
             val result = todoRepository.save(todo)
             result.id.shouldNotBeNull()
             result.id!! shouldBeGreaterThan 0L
@@ -51,8 +50,7 @@ class TodoRepositoryTest : FunSpec() {
 
         test("Delete") {
             // Save
-            var todo = Todo(null)
-            todo.task = "test"
+            val todo = Todo.create("test", false, LocalDateTime.now())
             var result = todoRepository.save(todo)
             var amount = todoRepository.count()
             amount shouldBe 1
@@ -72,9 +70,7 @@ class TodoRepositoryTest : FunSpec() {
             ) { orgStatus, filterStatus, amount ->
 
                 runTest {
-                    var todo = Todo(null)
-                    todo.task = "test"
-                    todo.status = orgStatus
+                    val todo = Todo.create("test", orgStatus, LocalDateTime.now())
                     todoRepository.save(todo)
 
                     var result = todoRepository.findAllByStatusEquals(filterStatus, PageRequest.of(0, 20))
@@ -84,8 +80,7 @@ class TodoRepositoryTest : FunSpec() {
         }
 
         test("findById") {
-            var todo = Todo(null)
-            todo.task = "test"
+            val todo = Todo.create("test", false, LocalDateTime.now())
             val saved = todoRepository.save(todo)
 
             val result = todoRepository.findById(saved.id!!)
@@ -99,8 +94,7 @@ class TodoRepositoryTest : FunSpec() {
         // passing on precision alone.
         test("Timestamps survive a TIMESTAMPTZ round trip") {
             val fixed = LocalDateTime.of(2026, 1, 2, 3, 4, 5)
-            var todo = Todo(null, created_at = fixed, updated_at = fixed)
-            todo.task = "test"
+            val todo = Todo.create("test", false, fixed)
             val saved = todoRepository.save(todo)
 
             val result = todoRepository.findById(saved.id!!)
