@@ -27,7 +27,7 @@ extra["openAPIVersion"] = "3.3.0"
 
 // Override Spring Boot BOM-managed versions with newer releases
 extra["kotlin-coroutines.version"] = "1.11.0"
-extra["r2dbc-postgresql.version"] = "1.1.3.RELEASE"
+extra["r2dbc-postgresql.version"] = "1.1.4.RELEASE"
 
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-r2dbc")
@@ -69,7 +69,7 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     // Faker
-    implementation("net.datafaker:datafaker:2.7.0")
+    implementation("net.datafaker:datafaker:3.0.0")
 
     // Netty native libraries for MacOS
     if (System.getProperty("os.name").lowercase().contains("mac")) {
