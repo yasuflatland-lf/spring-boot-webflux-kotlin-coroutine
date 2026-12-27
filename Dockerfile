@@ -6,7 +6,7 @@ WORKDIR /app
 COPY . .
 
 # Build the application in the builder container
-RUN gradle bootJar
+RUN gradle clean bootJar
 
 # Container in which to run the application
 FROM eclipse-temurin:25.0.5.1_2-jdk-ubi10-minimal
