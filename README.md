@@ -8,7 +8,7 @@ A sample of Spring boot WebFlux and Kotlin Coroutine with Handler and Router. In
 - Java 25 (managed by [mise](https://mise.jdx.dev/))
 - Docker 4.37.2 >=
 - gradle 9.5.1 (provided by the Gradle wrapper)
-- PostgreSQL 18 (spun up by `docker-compose`, and by Testcontainers for tests)
+- PostgreSQL 19 (spun up by `docker-compose`, and by Testcontainers for tests)
 
 Spring Boot 4.1 / Kotlin 2.3 / Spring Framework 7.
 

@@ -9,7 +9,7 @@ services:
       - "5432:5432"
     volumes:
       # POSTGRES_DB above already creates the `test` database on first start.
-      - ./db/postgres_data:/var/lib/postgresql/data
+      - ./db/postgres_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U test"]
       interval: 30s
