@@ -1,6 +1,8 @@
 package com.sennproject.springbootwebfluxkotlincoroutine.routers
 
 import com.sennproject.springbootwebfluxkotlincoroutine.AbstractContainerBaseTest
+import com.sennproject.springbootwebfluxkotlincoroutine.handlers.CreateTodoRequest
+import com.sennproject.springbootwebfluxkotlincoroutine.handlers.EditTodoRequest
 import com.sennproject.springbootwebfluxkotlincoroutine.models.Todo
 import com.sennproject.springbootwebfluxkotlincoroutine.repositories.TodoRepository
 import com.sennproject.springbootwebfluxkotlincoroutine.utils.TodoTestUtils
@@ -8,6 +10,7 @@ import io.kotest.core.annotation.Isolate
 import io.kotest.core.extensions.ApplyExtension
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.extensions.spring.SpringExtension
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.count
 import org.springframework.beans.factory.annotation.Autowired
@@ -18,17 +21,15 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.ContextConfiguration
 import org.springframework.test.web.reactive.server.WebTestClient
 import org.springframework.test.web.reactive.server.expectBody
-import org.springframework.web.reactive.function.BodyInserters
 import org.testcontainers.junit.jupiter.Testcontainers
-import reactor.core.publisher.Mono
+import java.time.LocalDateTime
 
 
 @ApplyExtension(SpringExtension::class)
 @Testcontainers
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = ["spring.main.web-application-type=reactive"],
-    args = ["-opt-in=kotlin.RequiresOptIn"]
+    properties = ["spring.main.web-application-type=reactive"]
 )
 @Isolate
 @ActiveProfiles("test")
@@ -48,7 +49,8 @@ class TodoRoutesTest : FunSpec() {
         }
 
         test("Get all todos Smoke Test") {
-            val todo = arrayListOf<Todo>()
+            val todos = TodoTestUtils.createRandomList(7, 7)
+            todoRepository.saveAll(todos).count() shouldBe 7
 
             WebTestClient
                 .bindToServer()
@@ -58,7 +60,7 @@ class TodoRoutesTest : FunSpec() {
                 .uri { uriBuilder ->
                     uriBuilder
                         .path("/todos")
-                        .queryParam("state", true)
+                        .queryParam("status", true)
                         .queryParam("page", 2)
                         .queryParam("size", 3)
                         .build()
@@ -67,8 +69,8 @@ class TodoRoutesTest : FunSpec() {
                 .exchange()
                 .expectStatus()
                 .is2xxSuccessful
-                .expectBody<List<Todo>>()
-                .isEqualTo(todo)
+                .expectBodyList(Todo::class.java)
+                .hasSize(1)
         }
 
         test("Get all todos no params Test") {
@@ -89,7 +91,7 @@ class TodoRoutesTest : FunSpec() {
         }
 
         test("Add Smoke test") {
-            val todo = Todo(null)
+            val todo = CreateTodoRequest(task = "test")
 
             WebTestClient
                 .bindToServer()
@@ -98,21 +100,18 @@ class TodoRoutesTest : FunSpec() {
                 .post()
                 .uri("/todos")
                 .accept(MediaType.APPLICATION_JSON)
-                .body(BodyInserters.fromPublisher(Mono.just(todo), Todo::class.java))
+                .bodyValue(todo)
                 .exchange()
                 .expectStatus()
-                .is2xxSuccessful
+                .isCreated
         }
 
         test("Edit Smoke test") {
             // Create a todo
-            val todo = Todo(null)
+            val todo = Todo.create("test", false, LocalDateTime.now())
             val result = todoRepository.save(todo)
             val beforeAmount = todoRepository.count()
             beforeAmount shouldBe 1
-
-            // Change task string
-            result.task = "changed"
 
             WebTestClient
                 .bindToServer()
@@ -121,22 +120,21 @@ class TodoRoutesTest : FunSpec() {
                 .patch()
                 .uri("/todos")
                 .accept(MediaType.APPLICATION_JSON)
-                .body(BodyInserters.fromPublisher(Mono.just(result), Todo::class.java))
+                .bodyValue(EditTodoRequest(id = result.id, task = "changed"))
                 .exchange()
                 .expectStatus()
-                .is2xxSuccessful
+                .isOk
 
             val changedResult = result.id?.let { todoRepository.findById(it) }
 
             // Must be properly edited.
-            if (changedResult != null) {
-                changedResult.task shouldBe result.task
-            }
+            changedResult.shouldNotBeNull()
+            changedResult.task shouldBe "changed"
         }
 
         test("Delete Smoke test") {
             // Create a todo
-            var todo = Todo(null)
+            val todo = Todo.create("test", false, LocalDateTime.now())
             val result = todoRepository.save(todo)
             val beforeAmount = todoRepository.count()
             beforeAmount shouldBe 1
@@ -154,7 +152,7 @@ class TodoRoutesTest : FunSpec() {
                 .accept(MediaType.APPLICATION_JSON)
                 .exchange()
                 .expectStatus()
-                .is2xxSuccessful
+                .isNoContent
 
             val afterAmount = todoRepository.count()
             afterAmount shouldBe 0
@@ -162,13 +160,9 @@ class TodoRoutesTest : FunSpec() {
 
         test("Edit Error test") {
             // Create a todo
-            var result = todoRepository.save(Todo(null))
+            val result = todoRepository.save(Todo.create("test", false, LocalDateTime.now()))
             val beforeAmount = todoRepository.count()
             beforeAmount shouldBe 1
-
-            // Change task string
-            result.task = "changed"
-            result.id = 1000
 
             WebTestClient
                 .bindToServer()
@@ -177,10 +171,10 @@ class TodoRoutesTest : FunSpec() {
                 .patch()
                 .uri("/todos")
                 .accept(MediaType.APPLICATION_JSON)
-                .body(BodyInserters.fromPublisher(Mono.just(result), Todo::class.java))
+                .bodyValue(EditTodoRequest(id = result.id!! + 1, task = "changed"))
                 .exchange()
                 .expectStatus()
-                .is4xxClientError
+                .isNotFound
 
         }
 
@@ -216,9 +210,7 @@ class TodoRoutesTest : FunSpec() {
         }
 
         test("Get a todo by id Smoke test") {
-            var todo = Todo(null)
-            todo.task = "find me"
-            todo.status = true
+            val todo = Todo.create("find me", true, LocalDateTime.now())
             val result = todoRepository.save(todo)
 
             WebTestClient

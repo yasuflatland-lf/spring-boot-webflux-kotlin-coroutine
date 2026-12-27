@@ -133,7 +133,7 @@ class TodoRoutes {
             path = "/todos",
             method = [RequestMethod.POST],
             beanClass = TodoCommandHandler::class,
-            beanMethod = "edit",
+            beanMethod = "create",
             operation = Operation(
                 operationId = "create",
                 summary = "Add a todo",
@@ -169,7 +169,7 @@ class TodoRoutes {
             path = "/todos",
             method = [RequestMethod.PATCH],
             beanClass = TodoCommandHandler::class,
-            beanMethod = "edit",
+            beanMethod = "update",
             operation = Operation(
                 operationId = "update",
                 summary = "Edit a todo",
@@ -253,8 +253,8 @@ class TodoRoutes {
     fun router(commands: TodoCommandHandler, queries: TodoQueryHandler) = coRouter {
         GET("/todos/{id}", queries::findById)
         GET("/todos", queries::findAllByStatus)
-        POST("/todos", commands::edit)
-        PATCH("/todos", commands::edit)
+        POST("/todos", commands::create)
+        PATCH("/todos", commands::update)
         DELETE("/todos/{id}", commands::delete)
     }
 }

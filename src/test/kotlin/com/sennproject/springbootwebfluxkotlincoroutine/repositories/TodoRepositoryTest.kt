@@ -8,10 +8,11 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.data.blocking.forAll
 import io.kotest.data.row
 import io.kotest.extensions.spring.SpringExtension
+import io.kotest.matchers.longs.shouldBeGreaterThan
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.flow.count
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -24,8 +25,7 @@ import java.time.LocalDateTime
 @ApplyExtension(SpringExtension::class)
 @Testcontainers
 @SpringBootTest(
-    properties = ["spring.main.web-application-type=reactive"],
-    args = ["-opt-in=kotlin.RequiresOptIn"])
+    properties = ["spring.main.web-application-type=reactive"])
 @Isolate
 @ActiveProfiles("test")
 @ContextConfiguration(initializers = [AbstractContainerBaseTest.Initializer::class])
@@ -40,18 +40,17 @@ class TodoRepositoryTest : FunSpec() {
         }
 
         test("Save") {
-            var todo = Todo(null)
-            todo.task = "test"
+            val todo = Todo.create("test", false, LocalDateTime.now())
             val result = todoRepository.save(todo)
-            result.id shouldNotBe 0
+            result.id.shouldNotBeNull()
+            result.id!! shouldBeGreaterThan 0L
             result.task shouldBe "test"
             result.status shouldBe false
         }
 
         test("Delete") {
             // Save
-            var todo = Todo(null)
-            todo.task = "test"
+            val todo = Todo.create("test", false, LocalDateTime.now())
             var result = todoRepository.save(todo)
             var amount = todoRepository.count()
             amount shouldBe 1
@@ -71,9 +70,7 @@ class TodoRepositoryTest : FunSpec() {
             ) { orgStatus, filterStatus, amount ->
 
                 runTest {
-                    var todo = Todo(null)
-                    todo.task = "test"
-                    todo.status = orgStatus
+                    val todo = Todo.create("test", orgStatus, LocalDateTime.now())
                     todoRepository.save(todo)
 
                     var result = todoRepository.findAllByStatusEquals(filterStatus, PageRequest.of(0, 20))
@@ -83,8 +80,7 @@ class TodoRepositoryTest : FunSpec() {
         }
 
         test("findById") {
-            var todo = Todo(null)
-            todo.task = "test"
+            val todo = Todo.create("test", false, LocalDateTime.now())
             val saved = todoRepository.save(todo)
 
             val result = todoRepository.findById(saved.id!!)
@@ -98,32 +94,12 @@ class TodoRepositoryTest : FunSpec() {
         // passing on precision alone.
         test("Timestamps survive a TIMESTAMPTZ round trip") {
             val fixed = LocalDateTime.of(2026, 1, 2, 3, 4, 5)
-            var todo = Todo(null, created_at = fixed, updated_at = fixed)
-            todo.task = "test"
+            val todo = Todo.create("test", false, fixed)
             val saved = todoRepository.save(todo)
 
             val result = todoRepository.findById(saved.id!!)
             result?.created_at shouldBe fixed
             result?.updated_at shouldBe fixed
-        }
-
-        test("findAllByStatusEquals failure pattern") {
-            forAll(
-                row(true, true, 1, true),
-                row(false, false, 1, false),
-            ) { orgStatus, filterStatus, amount, resultStats ->
-
-                runTest {
-                    var todo = Todo(null)
-                    todo.task = "test"
-                    todo.status = orgStatus
-                    todoRepository.save(todo)
-
-                    var result = todoRepository.findAllByStatusEquals(filterStatus, PageRequest.of(0, 20))
-                    result.first().status shouldBe resultStats
-                    result.count() shouldBe amount
-                }
-            }
         }
     }
 }

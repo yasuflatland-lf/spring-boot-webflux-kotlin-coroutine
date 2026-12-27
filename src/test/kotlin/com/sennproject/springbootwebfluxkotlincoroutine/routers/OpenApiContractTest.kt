@@ -20,8 +20,7 @@ import tools.jackson.databind.json.JsonMapper
 @Testcontainers
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = ["spring.main.web-application-type=reactive"],
-    args = ["-opt-in=kotlin.RequiresOptIn"]
+    properties = ["spring.main.web-application-type=reactive"]
 )
 @Isolate
 @ActiveProfiles("test")
