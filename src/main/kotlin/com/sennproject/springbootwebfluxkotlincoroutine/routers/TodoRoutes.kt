@@ -1,6 +1,7 @@
 package com.sennproject.springbootwebfluxkotlincoroutine.routers
 
-import com.sennproject.springbootwebfluxkotlincoroutine.handlers.TodoHandler
+import com.sennproject.springbootwebfluxkotlincoroutine.handlers.TodoCommandHandler
+import com.sennproject.springbootwebfluxkotlincoroutine.handlers.TodoQueryHandler
 import com.sennproject.springbootwebfluxkotlincoroutine.models.Todo
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
@@ -114,15 +115,15 @@ class TodoRoutes {
             )
         ),
     )
-    fun router(handler: TodoHandler) = coRouter {
+    fun router(commands: TodoCommandHandler, queries: TodoQueryHandler) = coRouter {
 
         accept(APPLICATION_JSON).nest {
-            GET("/todos/{id}", handler::findById)
-            GET("/todos", handler::findAllByStatus)
+            GET("/todos/{id}", queries::findById)
+            GET("/todos", queries::findAllByStatus)
         }
-        POST("/todos", handler::edit)
-        PATCH("/todos", handler::edit)
-        DELETE("/todos/{id}", handler::delete)
+        POST("/todos", commands::edit)
+        PATCH("/todos", commands::edit)
+        DELETE("/todos/{id}", commands::delete)
     }
 }
 
