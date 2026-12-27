@@ -1,7 +1,0 @@
-1. Use Kotlin, Spring Boot WebFlux functional routing (`coRouter`), coroutines, Spring Data R2DBC, and PostgreSQL. Use Kotest and Testcontainers for tests.
-2. Keep two layers. The handler layer includes `handlers` and `routers`. The repository layer contains `repositories`. Handlers may call repositories directly.
-3. Use `CreateTodoRequest` and `EditTodoRequest` for request bodies. Never use the `Todo` entity as a request body type.
-4. Define input rules such as text validation and rules for setting entity values in `models`. Preserve the creation timestamp and record the update timestamp. Keep these rules out of handlers.
-5. The server determines `id`, `created_at`, and `updated_at`. Ignore client-supplied values for these fields.
-6. Return a 4xx response for failures caused by user input. Do not catch all exceptions with `runCatching` because it also catches coroutine cancellation.
-7. Add a service layer only when the application has at least two aggregates, a single operation spans multiple repositories, or a non-HTTP entry point such as a batch job or message consumer uses the same operation.
