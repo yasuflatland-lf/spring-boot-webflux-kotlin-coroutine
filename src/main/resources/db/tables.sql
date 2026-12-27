@@ -6,17 +6,4 @@ CREATE TABLE IF NOT EXISTS todos (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-UPDATE todos SET status = FALSE WHERE status IS NULL;
-UPDATE todos SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL;
-UPDATE todos SET updated_at = CURRENT_TIMESTAMP WHERE updated_at IS NULL;
-
-ALTER TABLE todos
-    ALTER COLUMN status SET NOT NULL,
-    ALTER COLUMN created_at SET NOT NULL,
-    ALTER COLUMN updated_at SET NOT NULL;
-
-ALTER TABLE todos ALTER COLUMN id TYPE BIGINT;
-ALTER SEQUENCE todos_id_seq AS BIGINT;
-
 CREATE INDEX IF NOT EXISTS todos_status_id_idx ON todos (status, id DESC);
-
