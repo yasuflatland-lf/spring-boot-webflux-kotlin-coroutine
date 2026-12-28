@@ -33,22 +33,16 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-r2dbc")
     implementation("org.springframework.boot:spring-boot-starter-webflux")
     implementation("tools.jackson.module:jackson-module-kotlin")
-    implementation("io.projectreactor.kotlin:reactor-kotlin-extensions")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core")
-    implementation("org.springframework:spring-jdbc")
     developmentOnly("org.springframework.boot:spring-boot-devtools")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
-    implementation("org.springframework.boot:spring-boot-configuration-processor")
 
     // OpenAPI
     implementation("org.springdoc:springdoc-openapi-starter-webflux-ui:${property("openAPIVersion")}")
 
     // Database
-    implementation("io.r2dbc:r2dbc-pool")
-    implementation("org.springframework.data:spring-data-commons")
-    implementation("org.springframework.data:spring-data-relational")
     implementation("org.postgresql:r2dbc-postgresql")
 
     // Test
@@ -60,16 +54,13 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test")
 
     testImplementation("org.springframework.boot:spring-boot-starter-webflux-test")
-    testImplementation("org.springframework.boot:spring-boot-starter-data-r2dbc-test")
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
-    testImplementation("io.projectreactor:reactor-test")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-postgresql")
-    testImplementation("org.testcontainers:testcontainers-r2dbc")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     // Faker
-    implementation("net.datafaker:datafaker:3.0.0")
+    testImplementation("net.datafaker:datafaker:3.0.0")
 
     // Netty native libraries for MacOS
     if (System.getProperty("os.name").lowercase().contains("mac")) {
