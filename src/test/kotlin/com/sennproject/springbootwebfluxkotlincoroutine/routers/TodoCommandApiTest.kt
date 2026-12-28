@@ -101,6 +101,7 @@ class TodoCommandApiTest : IntegrationSpec() {
             Triple("blank task", """{"task":"  "}""", "task must not be blank"),
             Triple("long task", """{"task":"${"a".repeat(1001)}"}""", "task must be at most 1000 characters"),
             Triple("NUL", """{"task":"a\u0000b"}""", "task must not contain NUL"),
+            Triple("an unpaired surrogate", """{"task":"a\ud800b"}""", "task must not contain unpaired surrogates"),
             Triple("empty body", null, "task is required"),
             Triple("null body", "null", "task is required"),
             Triple("broken JSON", "{", "request is malformed")
@@ -148,6 +149,12 @@ class TodoCommandApiTest : IntegrationSpec() {
             val todo = seed()
             client().patch().sendJson("""{"id":${todo.id},"task":" "}""")
                 .expectError(400, "task must not be blank", todo)
+        }
+
+        test("PATCH rejects an unpaired surrogate") {
+            val todo = seed()
+            client().patch().sendJson("""{"id":${todo.id},"task":"a\ud800b"}""")
+                .expectError(400, "task must not contain unpaired surrogates", todo)
         }
 
         test("PATCH rejects an unknown id") {

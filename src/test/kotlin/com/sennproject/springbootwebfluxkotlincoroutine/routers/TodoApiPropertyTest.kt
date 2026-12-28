@@ -25,8 +25,7 @@ private fun <A> oneOf(vararg arbs: Arb<A>): Arb<A> = object : Arb<A>() {
     override fun sample(rs: RandomSource) = arbs.random(rs.random).sample(rs)
 }
 
-// Unpaired surrogates are left out: they have no UTF-8 encoding, and P1 and P4 fail for them because
-// POST and PATCH accept them while the stored text becomes "?". See issue #81.
+// Valid text must be well-formed UTF-16. POST and PATCH reject unpaired surrogates.
 private val bmp = Arb.int(1..0xffff).filter { it !in 0xd800..0xdfff }.map(::Codepoint)
 private val mixed = oneOf(
     Arb.int(32..126).map(::Codepoint),
@@ -45,6 +44,14 @@ private fun String.isWellFormed() = codePoints().noneMatch { it in 0xd800..0xdff
 
 private val invalidText = oneOf(
     Arb.constant(""),
+    Arb.bind(
+        validText.filter { it.length < MAX_LENGTH },
+        Arb.int(0..MAX_LENGTH),
+        Arb.int(0xd800..0xdfff)
+    ) { text, position, surrogate ->
+        val index = text.offsetByCodePoints(0, position % (text.codePointCount(0, text.length) + 1))
+        text.substring(0, index) + surrogate.toChar() + text.substring(index)
+    }.withEdgecases("\ud800"),
     Arb.string(1..MAX_LENGTH, " \t\n\r\u000c\u00a0\u2003\u3000").filter { it.isBlank() },
     Arb.string((MAX_LENGTH + 1)..(MAX_LENGTH + 500), bmp).filter { it.length > MAX_LENGTH && it.isNotBlank() },
     Arb.bind(validText, Arb.int(0..MAX_LENGTH)) { text, position ->
@@ -93,11 +100,15 @@ class TodoApiPropertyTest : IntegrationSpec() {
             }
         }
 
-        test("P2 POST rejects invalid text with 400 and leaves all Todos unchanged") {
+        test("P2 POST and PATCH reject invalid text with 400 and leave all Todos unchanged") {
             seedOthers()
+            val id = insert("original", false)
             checkAll(ITERATIONS, invalidText, Arb.boolean()) { task, status ->
                 val before = snapshot()
                 client().post().send(mapOf("task" to task, "status" to status))
+                    .expectStatus().isBadRequest.expectBody().returnResult()
+                snapshot() shouldBe before
+                client().patch().send(mapOf("id" to id, "task" to task, "status" to status))
                     .expectStatus().isBadRequest.expectBody().returnResult()
                 snapshot() shouldBe before
             }

@@ -12,6 +12,8 @@ object TodoTask {
         raw.isBlank() -> throw InvalidTodoException("task must not be blank")
         raw.length > MAX_LENGTH -> throw InvalidTodoException("task must be at most $MAX_LENGTH characters")
         '\u0000' in raw -> throw InvalidTodoException("task must not contain NUL")
+        raw.codePoints().anyMatch { it in 0xd800..0xdfff } ->
+            throw InvalidTodoException("task must not contain unpaired surrogates")
         else -> raw
     }
 }
