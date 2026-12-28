@@ -13,17 +13,17 @@ import java.time.temporal.ChronoUnit
 @Table("todos")
 data class Todo(
     @Id
-    @Schema(example = "null")
-    var id: Long? = null,
+    @Schema(example = "1")
+    val id: Long? = null,
 
     @Schema(example = "Buy a milk")
-    var task: String? = "",
+    val task: String,
 
     @Schema(example = "false")
-    var status: Boolean? = false,
+    val status: Boolean,
 
-    val created_at: LocalDateTime = LocalDateTime.now(),
-    var updated_at: LocalDateTime = LocalDateTime.now()
+    val created_at: LocalDateTime,
+    val updated_at: LocalDateTime
 ) {
     companion object {
         fun create(task: String, status: Boolean, now: LocalDateTime): Todo = Todo(

@@ -121,8 +121,8 @@ class TodoRoutes {
             GET("/todos/{id}", queries::findById)
             GET("/todos", queries::findAllByStatus)
         }
-        POST("/todos", commands::edit)
-        PATCH("/todos", commands::edit)
+        POST("/todos", commands::create)
+        PATCH("/todos", commands::update)
         DELETE("/todos/{id}", commands::delete)
     }
 }

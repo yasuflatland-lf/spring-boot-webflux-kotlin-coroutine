@@ -2,6 +2,7 @@ package com.sennproject.springbootwebfluxkotlincoroutine.utils
 
 import com.sennproject.springbootwebfluxkotlincoroutine.models.Todo
 import net.datafaker.Faker
+import java.time.LocalDateTime
 
 class TodoTestUtils {
     companion object {
@@ -11,9 +12,7 @@ class TodoTestUtils {
             var countAmount = trueAmount.toLong()
 
             for (i in 1..amount) {
-                var todo = Todo(null)
-                todo.task = faker.starTrek().character()
-                todo.status = 0 < countAmount--
+                val todo = Todo.create(faker.starTrek().character(), 0 < countAmount--, LocalDateTime.now())
                 result.add(todo)
             }
             return result
