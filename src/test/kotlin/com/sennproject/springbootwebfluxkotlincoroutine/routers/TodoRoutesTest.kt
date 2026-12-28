@@ -8,6 +8,7 @@ import io.kotest.core.annotation.Isolate
 import io.kotest.core.extensions.ApplyExtension
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.extensions.spring.SpringExtension
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.count
 import org.springframework.beans.factory.annotation.Autowired
@@ -27,8 +28,7 @@ import reactor.core.publisher.Mono
 @Testcontainers
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = ["spring.main.web-application-type=reactive"],
-    args = ["-opt-in=kotlin.RequiresOptIn"]
+    properties = ["spring.main.web-application-type=reactive"]
 )
 @Isolate
 @ActiveProfiles("test")
@@ -48,7 +48,8 @@ class TodoRoutesTest : FunSpec() {
         }
 
         test("Get all todos Smoke Test") {
-            val todo = arrayListOf<Todo>()
+            val todos = TodoTestUtils.createRandomList(7, 7)
+            todoRepository.saveAll(todos).count() shouldBe 7
 
             WebTestClient
                 .bindToServer()
@@ -58,7 +59,7 @@ class TodoRoutesTest : FunSpec() {
                 .uri { uriBuilder ->
                     uriBuilder
                         .path("/todos")
-                        .queryParam("state", true)
+                        .queryParam("status", true)
                         .queryParam("page", 2)
                         .queryParam("size", 3)
                         .build()
@@ -67,8 +68,8 @@ class TodoRoutesTest : FunSpec() {
                 .exchange()
                 .expectStatus()
                 .is2xxSuccessful
-                .expectBody<List<Todo>>()
-                .isEqualTo(todo)
+                .expectBodyList(Todo::class.java)
+                .hasSize(1)
         }
 
         test("Get all todos no params Test") {
@@ -129,9 +130,8 @@ class TodoRoutesTest : FunSpec() {
             val changedResult = result.id?.let { todoRepository.findById(it) }
 
             // Must be properly edited.
-            if (changedResult != null) {
-                changedResult.task shouldBe result.task
-            }
+            changedResult.shouldNotBeNull()
+            changedResult.task shouldBe "changed"
         }
 
         test("Delete Smoke test") {
