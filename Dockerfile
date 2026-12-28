@@ -6,10 +6,11 @@ WORKDIR /app
 COPY . .
 
 # Build the application in the builder container
-RUN gradle assemble
+RUN gradle clean bootJar
 
 # Container in which to run the application
 FROM eclipse-temurin:25.0.5.1_2-jdk-ubi10-minimal
+WORKDIR /app
 
 # Copy the jar from the builder container into the run container
 COPY --from=builder /app/build/libs/spring-boot-webflux-kotlin-coroutine-*.jar spring-boot-webflux-kotlin-coroutine.jar
@@ -17,6 +18,8 @@ COPY --from=builder /app/build/libs/spring-boot-webflux-kotlin-coroutine-*.jar s
 # Copy run shell
 COPY run.sh .
 RUN chmod +x ./run.sh
+RUN mkdir -p /app/logs && chown -R 1001:0 /app
+USER 1001
 
 # Run the application
 EXPOSE 8080

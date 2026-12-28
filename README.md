@@ -4,13 +4,13 @@
 
 A sample of Spring boot WebFlux and Kotlin Coroutine with Handler and Router. In this sample, implementing Todo model, handler and router with database (PostgreSQL) testing.
 
-# Reqirements
+# Requirements
 - Java 25 (managed by [mise](https://mise.jdx.dev/))
 - Docker 4.37.2 >=
-- gradle 9.5.1 (provided by the Gradle wrapper)
+- Gradle 9.9.4 (provided by the Gradle wrapper)
 - PostgreSQL 19 (spun up by `docker-compose`, and by Testcontainers for tests)
 
-Spring Boot 4.1 / Kotlin 2.3 / Spring Framework 7.
+Spring Boot 4.2.1 / Kotlin 2.5.0 / Spring Framework 7.
 
 # Getting Started
 Please make sure Docker is up and running.
@@ -40,16 +40,26 @@ $ make devBoot
 
 `make devDB` only spins up Database, and `make devBoot` run this application by development mode via `gradle`.
 
-### How to run test
+### Run tests
+
+Start Docker before running the tests. Testcontainers uses Docker to start PostgreSQL.
+
 ```bash
-$ gradle test --info
+$ ./gradlew test
 ```
+
 ## Clean up environment
 ```bash
 $ make clean
 ```
 
-This command cleans up database.
+`make clean` stops and removes the Compose containers, removes volumes and orphan containers, and deletes the local PostgreSQL data directory at `./db/postgres_data`.
+
+## What this sample does not cover
+
+- Authentication
+- Detecting conflicts between concurrent edits
+- Returning the total number of items in list responses
 
 # OpenAPI
 ## How to access Swagger UI
