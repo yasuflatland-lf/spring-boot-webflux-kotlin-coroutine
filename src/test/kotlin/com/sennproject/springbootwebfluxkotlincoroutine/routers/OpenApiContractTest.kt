@@ -1,37 +1,12 @@
 package com.sennproject.springbootwebfluxkotlincoroutine.routers
 
-import com.sennproject.springbootwebfluxkotlincoroutine.AbstractContainerBaseTest
-import io.kotest.core.annotation.Isolate
-import io.kotest.core.extensions.ApplyExtension
-import io.kotest.core.spec.style.FunSpec
-import io.kotest.extensions.spring.SpringExtension
+import com.sennproject.springbootwebfluxkotlincoroutine.IntegrationSpec
 import io.kotest.matchers.shouldBe
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.http.MediaType
-import org.springframework.test.context.ActiveProfiles
-import org.springframework.test.context.ContextConfiguration
-import org.springframework.test.web.reactive.server.WebTestClient
-import org.testcontainers.junit.jupiter.Testcontainers
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 
-@ApplyExtension(SpringExtension::class)
-@Testcontainers
-@SpringBootTest(
-    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = ["spring.main.web-application-type=reactive"]
-)
-@Isolate
-@ActiveProfiles("test")
-@ContextConfiguration(initializers = [AbstractContainerBaseTest.Initializer::class])
-class OpenApiContractTest : FunSpec() {
-
-    @LocalServerPort
-    private var port: Int = 0
-
-    private fun client() = WebTestClient.bindToServer().baseUrl("http://localhost:$port").build()
-
+class OpenApiContractTest : IntegrationSpec() {
     init {
         test("OpenAPI describes the five Todo operations") {
             val body = client().get().uri("/v3/api-docs").exchange()

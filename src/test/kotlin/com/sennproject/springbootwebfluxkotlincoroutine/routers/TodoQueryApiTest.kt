@@ -1,53 +1,20 @@
 package com.sennproject.springbootwebfluxkotlincoroutine.routers
 
-import com.sennproject.springbootwebfluxkotlincoroutine.AbstractContainerBaseTest
+import com.sennproject.springbootwebfluxkotlincoroutine.IntegrationSpec
 import com.sennproject.springbootwebfluxkotlincoroutine.handlers.ErrorResponse
 import com.sennproject.springbootwebfluxkotlincoroutine.models.Todo
 import com.sennproject.springbootwebfluxkotlincoroutine.models.nowMicros
-import com.sennproject.springbootwebfluxkotlincoroutine.repositories.TodoRepository
-import io.kotest.core.annotation.Isolate
-import io.kotest.core.extensions.ApplyExtension
-import io.kotest.core.spec.style.FunSpec
-import io.kotest.extensions.spring.SpringExtension
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.http.MediaType.APPLICATION_JSON
-import org.springframework.test.context.ActiveProfiles
-import org.springframework.test.context.ContextConfiguration
 import org.springframework.test.web.reactive.server.WebTestClient
 import org.springframework.test.web.reactive.server.expectBody
-import org.testcontainers.junit.jupiter.Testcontainers
 import java.time.Clock
 
-@ApplyExtension(SpringExtension::class)
-@Testcontainers
-@SpringBootTest(
-    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = ["spring.main.web-application-type=reactive"]
-)
-@Isolate
-@ActiveProfiles("test")
-@ContextConfiguration(initializers = [AbstractContainerBaseTest.Initializer::class])
-class TodoQueryApiTest : FunSpec() {
-
-    @Autowired
-    private lateinit var repository: TodoRepository
-
+class TodoQueryApiTest : IntegrationSpec() {
     @Autowired
     private lateinit var clock: Clock
 
-    @LocalServerPort
-    private var port: Int = 0
-
-    private lateinit var client: WebTestClient
-
     init {
-        beforeEach {
-            repository.deleteAll()
-            client = WebTestClient.bindToServer().baseUrl("http://localhost:$port").build()
-        }
-
         test("GET by id returns the saved todo") {
             val saved = saveTodos(1, status = true).single()
 
@@ -117,11 +84,11 @@ class TodoQueryApiTest : FunSpec() {
 
     private suspend fun saveTodos(count: Int, status: Boolean): List<Todo> =
         List(count) { index ->
-            repository.save(Todo.create("Task $index", status, clock.nowMicros()))
+            todoRepository.save(Todo.create("Task $index", status, clock.nowMicros()))
         }
 
     private fun get(uri: String): WebTestClient.ResponseSpec =
-        client.get().uri(uri).accept(APPLICATION_JSON).exchange()
+        client().get().uri(uri).accept(APPLICATION_JSON).exchange()
             .expectHeader().contentTypeCompatibleWith(APPLICATION_JSON)
 
     private fun expectTodos(uri: String, expected: List<Todo>) {

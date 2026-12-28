@@ -1,51 +1,25 @@
 package com.sennproject.springbootwebfluxkotlincoroutine.routers
 
-import com.sennproject.springbootwebfluxkotlincoroutine.AbstractContainerBaseTest
+import com.sennproject.springbootwebfluxkotlincoroutine.IntegrationSpec
 import com.sennproject.springbootwebfluxkotlincoroutine.handlers.TodoCommandHandler
 import com.sennproject.springbootwebfluxkotlincoroutine.models.Todo
 import com.sennproject.springbootwebfluxkotlincoroutine.repositories.TodoRepository
-import io.kotest.core.annotation.Isolate
-import io.kotest.core.extensions.ApplyExtension
-import io.kotest.core.spec.style.FunSpec
-import io.kotest.extensions.spring.SpringExtension
 import io.kotest.matchers.date.shouldBeAfter
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.http.MediaType.APPLICATION_JSON
-import org.springframework.test.context.ActiveProfiles
-import org.springframework.test.context.ContextConfiguration
 import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.reactive.server.WebTestClient
 import org.springframework.test.web.reactive.server.expectBody
 import org.springframework.web.reactive.function.server.coRouter
-import org.testcontainers.junit.jupiter.Testcontainers
 import java.time.Clock
 import java.time.LocalDateTime
 
 /**
  * @author Yasuyuki Takeo
  */
-@ApplyExtension(SpringExtension::class)
-@Testcontainers
-@SpringBootTest(
-    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = ["spring.main.web-application-type=reactive"]
-)
-@Isolate
-@ActiveProfiles("test")
-@ContextConfiguration(initializers = [AbstractContainerBaseTest.Initializer::class])
-class TodoCommandApiTest : FunSpec() {
-    @Autowired
-    private lateinit var todoRepository: TodoRepository
-
-    @LocalServerPort
-    private var port: Int = 0
-
-    private lateinit var client: WebTestClient
+class TodoCommandApiTest : IntegrationSpec() {
     private val old = LocalDateTime.of(2020, 1, 2, 3, 4, 5)
     private val timestamps = """"created_at":"2000-01-01T00:00:00","updated_at":"2001-01-01T00:00:00""""
 
@@ -66,7 +40,7 @@ class TodoCommandApiTest : FunSpec() {
     }
 
     private suspend fun post(body: String): Todo {
-        val result = client.post().sendJson(body).expectStatus().isCreated
+        val result = client().post().sendJson(body).expectStatus().isCreated
             .expectBody<Todo>().returnResult()
         val todo = result.responseBody.shouldNotBeNull()
         val id = todo.id.shouldNotBeNull()
@@ -76,7 +50,7 @@ class TodoCommandApiTest : FunSpec() {
     }
 
     private suspend fun patch(body: String, expected: Todo) {
-        val todo = client.patch().sendJson(body).expectStatus().isOk
+        val todo = client().patch().sendJson(body).expectStatus().isOk
             .expectBody<Todo>().returnResult().responseBody.shouldNotBeNull()
         todo shouldBe expected.copy(updated_at = todo.updated_at)
         todo.updated_at shouldBeAfter expected.updated_at
@@ -85,11 +59,6 @@ class TodoCommandApiTest : FunSpec() {
     }
 
     init {
-        beforeEach {
-            todoRepository.deleteAll()
-            client = WebTestClient.bindToServer().baseUrl("http://localhost:$port").build()
-        }
-
         test("POST creates a pending Todo with matching timestamps") {
             val todo = post("""{"task":"a"}""")
             todoRepository.count() shouldBe 1L
@@ -124,7 +93,7 @@ class TodoCommandApiTest : FunSpec() {
         ).forEach { (name, body, message) ->
             test("POST rejects $name") {
                 val original = seed()
-                client.post().sendJson(body).expectError(400, message, original)
+                client().post().sendJson(body).expectError(400, message, original)
             }
         }
 
@@ -151,26 +120,26 @@ class TodoCommandApiTest : FunSpec() {
         ).forEach { (name, body, message) ->
             test("PATCH rejects $name") {
                 val original = seed()
-                client.patch().sendJson(body).expectError(400, message, original)
+                client().patch().sendJson(body).expectError(400, message, original)
             }
         }
 
         test("PATCH requires a task or status") {
             val todo = seed()
-            client.patch().sendJson("""{"id":${todo.id}}""")
+            client().patch().sendJson("""{"id":${todo.id}}""")
                 .expectError(400, "task or status is required", todo)
         }
 
         test("PATCH rejects a blank task") {
             val todo = seed()
-            client.patch().sendJson("""{"id":${todo.id},"task":" "}""")
+            client().patch().sendJson("""{"id":${todo.id},"task":" "}""")
                 .expectError(400, "task must not be blank", todo)
         }
 
         test("PATCH rejects an unknown id") {
             val todo = seed()
             val id = todo.id!! + 1
-            client.patch().sendJson("""{"id":$id,"task":"b"}""")
+            client().patch().sendJson("""{"id":$id,"task":"b"}""")
                 .expectError(404, "Todo $id does not exist", todo)
         }
 
@@ -189,14 +158,14 @@ class TodoCommandApiTest : FunSpec() {
 
         test("DELETE removes the Todo once") {
             val id = seed().id!!
-            client.delete().uri("/todos/$id").exchange().expectStatus().isNoContent.expectBody().isEmpty()
+            client().delete().uri("/todos/$id").exchange().expectStatus().isNoContent.expectBody().isEmpty()
             todoRepository.count() shouldBe 0L
-            client.delete().uri("/todos/$id").exchange().expectError(404, "Todo $id does not exist", null)
+            client().delete().uri("/todos/$id").exchange().expectError(404, "Todo $id does not exist", null)
         }
 
         test("DELETE rejects a non-numeric id") {
             val todo = seed()
-            client.delete().uri("/todos/abc").exchange().expectError(400, "id must be an integer", todo)
+            client().delete().uri("/todos/abc").exchange().expectError(400, "id must be an integer", todo)
         }
     }
 }

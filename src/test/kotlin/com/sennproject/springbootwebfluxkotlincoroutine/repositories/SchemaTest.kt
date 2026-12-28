@@ -1,32 +1,15 @@
 package com.sennproject.springbootwebfluxkotlincoroutine.repositories
 
-import com.sennproject.springbootwebfluxkotlincoroutine.AbstractContainerBaseTest
+import com.sennproject.springbootwebfluxkotlincoroutine.IntegrationSpec
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.core.annotation.Isolate
-import io.kotest.core.extensions.ApplyExtension
-import io.kotest.core.spec.style.FunSpec
-import io.kotest.extensions.spring.SpringExtension
 import kotlinx.coroutines.reactor.awaitSingleOrNull
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.core.io.ClassPathResource
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.r2dbc.connection.init.ResourceDatabasePopulator
 import org.springframework.r2dbc.core.DatabaseClient
-import org.springframework.test.context.ActiveProfiles
-import org.springframework.test.context.ContextConfiguration
-import org.testcontainers.junit.jupiter.Testcontainers
 
-@ApplyExtension(SpringExtension::class)
-@Testcontainers
-@SpringBootTest(
-    properties = ["spring.main.web-application-type=reactive"],
-    args = ["-opt-in=kotlin.RequiresOptIn"])
-@Isolate
-@ActiveProfiles("test")
-@ContextConfiguration(initializers = [AbstractContainerBaseTest.Initializer::class])
-class SchemaTest : FunSpec() {
-
+class SchemaTest : IntegrationSpec() {
     @Autowired
     private lateinit var client: DatabaseClient
 

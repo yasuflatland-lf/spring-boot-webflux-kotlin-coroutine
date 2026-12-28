@@ -6,16 +6,11 @@ import java.time.LocalDateTime
 
 class TodoTestUtils {
     companion object {
-        suspend fun createRandomList(amount: Long, trueAmount: Int): MutableList<Todo> {
-            var result = mutableListOf<Todo>()
+        fun createRandomList(amount: Long, trueAmount: Int): List<Todo> {
             val faker = Faker()
-            var countAmount = trueAmount.toLong()
-
-            for (i in 1..amount) {
-                val todo = Todo.create(faker.starTrek().character(), 0 < countAmount--, LocalDateTime.now())
-                result.add(todo)
+            return (1..amount).map { index ->
+                Todo.create(faker.starTrek().character(), index <= trueAmount, LocalDateTime.now())
             }
-            return result
         }
     }
 }
