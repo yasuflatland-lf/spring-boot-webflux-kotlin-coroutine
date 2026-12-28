@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.core.io.ClassPathResource
 import org.springframework.r2dbc.connection.init.ConnectionFactoryInitializer
 import org.springframework.r2dbc.connection.init.ResourceDatabasePopulator
+import java.time.Clock
 
 /**
  * @author Yasuyuki Takeo
@@ -22,7 +23,10 @@ import org.springframework.r2dbc.connection.init.ResourceDatabasePopulator
 )
 class SpringBootWebfluxKotlinCoroutineApplication {
     @Bean
-    fun initializer(connectionFactory: ConnectionFactory): ConnectionFactoryInitializer? {
+    fun clock(): Clock = Clock.systemDefaultZone()
+
+    @Bean
+    fun initializer(connectionFactory: ConnectionFactory): ConnectionFactoryInitializer {
         val initializer = ConnectionFactoryInitializer()
         initializer.setConnectionFactory(connectionFactory)
         initializer.setDatabasePopulator(ResourceDatabasePopulator(ClassPathResource("db/tables.sql")))
