@@ -23,7 +23,7 @@ import java.time.Clock
 )
 class SpringBootWebfluxKotlinCoroutineApplication {
     @Bean
-    fun clock(): Clock = Clock.systemDefaultZone()
+    fun clock(): Clock = Clock.systemUTC()
 
     @Bean
     fun initializer(connectionFactory: ConnectionFactory): ConnectionFactoryInitializer {

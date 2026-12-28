@@ -8,20 +8,24 @@ import io.kotest.matchers.date.shouldBeAfter
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldMatch
 import org.springframework.http.MediaType.APPLICATION_JSON
 import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.reactive.server.WebTestClient
 import org.springframework.test.web.reactive.server.expectBody
 import org.springframework.web.reactive.function.server.coRouter
+import tools.jackson.databind.json.JsonMapper
 import java.time.Clock
-import java.time.LocalDateTime
+import java.time.Instant
 
 /**
  * @author Yasuyuki Takeo
  */
 class TodoCommandApiTest : IntegrationSpec() {
-    private val old = LocalDateTime.of(2020, 1, 2, 3, 4, 5)
-    private val timestamps = """"created_at":"2000-01-01T00:00:00","updated_at":"2001-01-01T00:00:00""""
+    private val old = Instant.parse("2020-01-02T03:04:05Z")
+    private val clientCreatedAt = Instant.parse("2000-01-01T00:00:00Z")
+    private val clientUpdatedAt = Instant.parse("2001-01-01T00:00:00Z")
+    private val timestamps = """"created_at":"$clientCreatedAt","updated_at":"$clientUpdatedAt""""
 
     private suspend fun seed(status: Boolean = false): Todo =
         todoRepository.save(Todo.create("a", status, old))
@@ -67,6 +71,16 @@ class TodoCommandApiTest : IntegrationSpec() {
             todo.created_at shouldBe todo.updated_at
         }
 
+        test("POST returns UTC timestamps with at most six fractional digits") {
+            val body = client().post().sendJson("""{"task":"a"}""").expectStatus().isCreated
+                .expectBody().returnResult().responseBody.shouldNotBeNull()
+            val json = JsonMapper.builder().build().readTree(body)
+            val format = Regex("""^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$""")
+
+            json.path("created_at").asString() shouldMatch format
+            json.path("updated_at").asString() shouldMatch format
+        }
+
         test("POST ignores an existing id and client timestamps") {
             val original = seed().copy()
             val todo = post("""{"id":${original.id},"task":"b","status":true,$timestamps}""")
@@ -76,8 +90,8 @@ class TodoCommandApiTest : IntegrationSpec() {
             todo.task shouldBe "b"
             todo.status shouldBe true
             todo.created_at shouldBe todo.updated_at
-            todo.created_at shouldNotBe LocalDateTime.of(2000, 1, 1, 0, 0)
-            todo.created_at shouldNotBe LocalDateTime.of(2001, 1, 1, 0, 0)
+            todo.created_at shouldNotBe clientCreatedAt
+            todo.updated_at shouldNotBe clientUpdatedAt
         }
 
         listOf(
@@ -149,7 +163,7 @@ class TodoCommandApiTest : IntegrationSpec() {
                 override suspend fun findById(id: Long) =
                     todoRepository.findById(id).also { todoRepository.removeById(id) }
             }
-            val commands = TodoCommandHandler(repository, Clock.systemDefaultZone())
+            val commands = TodoCommandHandler(repository, Clock.systemUTC())
             val router = coRouter { PATCH("/todos", commands::update) }
             WebTestClient.bindToRouterFunction(router).build().patch()
                 .sendJson("""{"id":$id,"task":"b"}""")

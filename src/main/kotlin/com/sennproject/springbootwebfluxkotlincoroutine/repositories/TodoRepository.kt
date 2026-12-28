@@ -6,7 +6,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.r2dbc.repository.Modifying
 import org.springframework.data.r2dbc.repository.Query
 import org.springframework.data.repository.kotlin.CoroutineCrudRepository
-import java.time.LocalDateTime
+import java.time.Instant
 
 /**
  * @author Yasuyuki Takeo
@@ -16,7 +16,7 @@ interface TodoRepository : CoroutineCrudRepository<Todo, Long> {
 
     @Modifying
     @Query("UPDATE todos SET task = :task, status = :status, updated_at = :updatedAt WHERE id = :id")
-    suspend fun updateContent(id: Long, task: String, status: Boolean, updatedAt: LocalDateTime): Int
+    suspend fun updateContent(id: Long, task: String, status: Boolean, updatedAt: Instant): Int
 
     @Modifying
     @Query("DELETE FROM todos WHERE id = :id")

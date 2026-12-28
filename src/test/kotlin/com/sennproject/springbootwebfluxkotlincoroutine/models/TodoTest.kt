@@ -5,15 +5,14 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Clock
 import java.time.Instant
-import java.time.LocalDateTime
 import java.time.ZoneOffset
 
 /**
  * @author Yasuyuki Takeo
  */
 class TodoTest : FunSpec({
-    val created = LocalDateTime.of(2026, 1, 2, 3, 4)
-    val now = created.plusHours(1)
+    val created = Instant.parse("2026-01-02T03:04:00Z")
+    val now = created.plusSeconds(3600)
 
     test("create sets the supplied values and both timestamps without an id") {
         val todo = Todo.create(" Buy a milk ", true, now)
@@ -48,8 +47,8 @@ class TodoTest : FunSpec({
         todo shouldBe original
     }
 
-    test("nowMicros truncates nanoseconds in the clock's time zone") {
+    test("nowMicros truncates the instant to microseconds regardless of the clock's time zone") {
         val clock = Clock.fixed(Instant.parse("2026-01-02T03:04:05.123456789Z"), ZoneOffset.ofHours(9))
-        clock.nowMicros() shouldBe LocalDateTime.of(2026, 1, 2, 12, 4, 5, 123456000)
+        clock.nowMicros() shouldBe Instant.parse("2026-01-02T03:04:05.123456Z")
     }
 })

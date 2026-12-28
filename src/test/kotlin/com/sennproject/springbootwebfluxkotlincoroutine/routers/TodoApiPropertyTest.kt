@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.toList
 import org.springframework.http.MediaType.APPLICATION_JSON
 import org.springframework.test.web.reactive.server.WebTestClient
 import org.springframework.test.web.reactive.server.expectBody
-import java.time.LocalDateTime
+import java.time.Instant
 import java.time.temporal.ChronoUnit
 
 private const val ITERATIONS = 50
@@ -54,7 +54,7 @@ private val invalidText = oneOf(
 )
 
 private val timestamp = oneOf<Any?>(
-    Arb.int(1..9999).map { LocalDateTime.of(it, 1, 1, 12, 30, 45).toString() },
+    Arb.int(1..9999).map { "${it.toString().padStart(4, '0')}-01-01T12:30:45Z" },
     Arb.string(0..40, mixed),
     Arb.long(),
     Arb.constant(null)
@@ -111,13 +111,13 @@ class TodoApiPropertyTest : IntegrationSpec() {
             )
             checkAll(ITERATIONS, suppliedId, timestamp, timestamp) { id, createdAt, updatedAt ->
                 val before = snapshot()
-                val start = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS)
+                val start = Instant.now().truncatedTo(ChronoUnit.MICROS)
                 val created = client().post().send(
                     mapOf("task" to "new", "id" to id, "created_at" to createdAt, "updated_at" to updatedAt)
                 ).expectStatus().isCreated.todo()
                 val newId = created.id.shouldNotBeNull()
                 before.containsKey(newId) shouldBe false
-                (created.created_at in start..LocalDateTime.now()) shouldBe true
+                (created.created_at in start..Instant.now()) shouldBe true
                 created.created_at shouldBe created.updated_at
                 snapshot() shouldBe before + (newId to created)
             }
@@ -201,7 +201,7 @@ class TodoApiPropertyTest : IntegrationSpec() {
     }
 
     private suspend fun insert(task: String, status: Boolean): Long =
-        todoRepository.save(Todo.create(task, status, LocalDateTime.now())).id.shouldNotBeNull()
+        todoRepository.save(Todo.create(task, status, Instant.now())).id.shouldNotBeNull()
 
     private suspend fun snapshot() = todoRepository.findAll().toList().associateBy { it.id.shouldNotBeNull() }
 
