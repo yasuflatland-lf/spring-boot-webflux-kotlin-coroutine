@@ -7,6 +7,7 @@ import com.sennproject.springbootwebfluxkotlincoroutine.utils.TodoTestUtils
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
+import io.kotest.property.RandomSource
 import io.kotest.property.arbitrary.*
 import io.kotest.property.checkAll
 import kotlinx.coroutines.flow.toList
@@ -18,16 +19,22 @@ import java.time.temporal.ChronoUnit
 
 private const val ITERATIONS = 50
 
-// Unpaired surrogates are left out: they have no UTF-8 encoding, and P1 fails for them because
-// POST accepts them with 201 while the stored text becomes "?".
+// Unlike Arb.choice, oneOf keeps the shrinks of the chosen Arb.
+private fun <A> oneOf(vararg arbs: Arb<A>): Arb<A> = object : Arb<A>() {
+    override fun edgecase(rs: RandomSource) = arbs.toList().edgecase(rs)
+    override fun sample(rs: RandomSource) = arbs.random(rs.random).sample(rs)
+}
+
+// Unpaired surrogates are left out: they have no UTF-8 encoding, and P1 and P4 fail for them because
+// POST and PATCH accept them while the stored text becomes "?". See issue #81.
 private val bmp = Arb.int(1..0xffff).filter { it !in 0xd800..0xdfff }.map(::Codepoint)
-private val mixed = Arb.choice(
+private val mixed = oneOf(
     Arb.int(32..126).map(::Codepoint),
     Arb.int(1..31).map(::Codepoint),
     bmp,
     Arb.int(0x10000..0x10ffff).map(::Codepoint)
 )
-private val validText = Arb.choice(
+private val validText = oneOf(
     Arb.string(1..MAX_LENGTH, bmp),
     Arb.string(1..MAX_LENGTH, mixed),
     Arb.string(1..(MAX_LENGTH / 2 - 1), mixed).map { " $it\t" }
@@ -36,7 +43,7 @@ private val validText = Arb.choice(
 
 private fun String.isWellFormed() = codePoints().noneMatch { it in 0xd800..0xdfff }
 
-private val invalidText = Arb.choice(
+private val invalidText = oneOf(
     Arb.constant(""),
     Arb.string(1..MAX_LENGTH, " \t\n\r\u000c\u00a0\u2003\u3000").filter { it.isBlank() },
     Arb.string((MAX_LENGTH + 1)..(MAX_LENGTH + 500), bmp).filter { it.length > MAX_LENGTH && it.isNotBlank() },
@@ -46,20 +53,20 @@ private val invalidText = Arb.choice(
     }
 )
 
-private val timestamp = Arb.choice<Any?>(
+private val timestamp = oneOf<Any?>(
     Arb.int(1..9999).map { LocalDateTime.of(it, 1, 1, 12, 30, 45).toString() },
     Arb.string(0..40, mixed),
     Arb.long(),
     Arb.constant(null)
 )
 
-private val patchFields = Arb.choice(
+private val patchFields = oneOf(
     validText.map { mapOf("task" to it) },
     Arb.boolean().map { mapOf("status" to it) },
     Arb.bind(validText, Arb.boolean()) { task, status -> mapOf("task" to task, "status" to status) }
 )
 
-private val parameter = Arb.choice(
+private val parameter = oneOf(
     Arb.string(0..100, mixed).filter { it.isWellFormed() },
     Arb.element(
         "-2147483649", "-2147483648", "2147483647", "2147483648",
@@ -98,7 +105,7 @@ class TodoApiPropertyTest : IntegrationSpec() {
 
         test("P3 POST ignores supplied identifiers and timestamps and adds exactly one new Todo") {
             seedOthers()
-            val suppliedId = Arb.choice<Any?>(
+            val suppliedId = oneOf<Any?>(
                 Arb.element(snapshot().keys.toList()), Arb.long(), Arb.long(Long.MIN_VALUE..-1L),
                 Arb.constant(Long.MAX_VALUE), Arb.constant(null), Arb.string(0..40, mixed)
             )
@@ -136,7 +143,7 @@ class TodoApiPropertyTest : IntegrationSpec() {
         test("P5 PATCH returns 400 for a missing id and 404 for an unknown id without changing any Todo") {
             seedOthers()
             val before = snapshot()
-            val unknownId = Arb.choice(Arb.long(), Arb.element(Long.MIN_VALUE, Long.MAX_VALUE, -1L))
+            val unknownId = oneOf(Arb.long(), Arb.element(Long.MIN_VALUE, Long.MAX_VALUE, -1L))
                 .filter { it !in before }
             checkAll(ITERATIONS, patchFields, unknownId) { fields, id ->
                 client().patch().send(fields).expectStatus().isBadRequest.expectBody().returnResult()
