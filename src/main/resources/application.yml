@@ -11,11 +11,7 @@ spring:
     username: test
     password: password
 
-  main:
-    allow-bean-definition-overriding: true
-
 springdoc:
-  version: '@springdoc.version@'
   swagger-ui:
     enabled: true
 
