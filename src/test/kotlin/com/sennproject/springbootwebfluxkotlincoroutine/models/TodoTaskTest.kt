@@ -32,6 +32,18 @@ class TodoTaskTest : FunSpec({
         assertInvalid("\u0000", "task must not contain NUL")
     }
 
+    test("unpaired surrogates are rejected") {
+        val message = "task must not contain unpaired surrogates"
+        assertInvalid("\uD800", message)
+        assertInvalid("a\uDC00b", message)
+        assertInvalid("\uDC00\uD800", message)
+    }
+
+    test("a valid surrogate pair is preserved") {
+        val task = "😀"
+        TodoTask.validated(task) shouldBe task
+    }
+
     test("blank takes precedence over length and length takes precedence over NUL") {
         assertInvalid(" ".repeat(1001), "task must not be blank")
         assertInvalid("a".repeat(1000) + '\u0000', "task must be at most 1000 characters")
